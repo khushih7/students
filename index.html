@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f3f6fb;color:#1f2937}
+    .wrap{max-width:850px;margin:42px auto;padding:0 18px}.hero{text-align:center;margin-bottom:24px}
+    .hero h1{margin:0 0 8px;color:#173b72}.hero p{margin:0;color:#64748b}
+    .status{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:8px 13px;border-radius:20px;background:#fff;font-size:13px;color:#64748b;border:1px solid #e2e8f0}
+    .dot{width:9px;height:9px;border-radius:50%;background:#f59e0b}.dot.on{background:#16a34a}
+    .card{background:#fff;padding:25px;border-radius:15px;box-shadow:0 8px 28px #1e293b12;margin-bottom:20px}
+    h2{margin:0 0 18px;font-size:20px;color:#173b72}label{display:block;font-size:14px;font-weight:600;margin:13px 0 7px}
+    input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;outline:none}input:focus{border-color:#2563eb}
+    button{border:0;border-radius:8px;padding:12px 18px;background:#1d4ed8;color:white;font-size:15px;font-weight:600;cursor:pointer;margin-top:18px}
+    button:hover{background:#1e40af}button:disabled{opacity:.6;cursor:wait}.message{margin-top:14px;font-size:14px}
+    .success{color:#15803d}.error{color:#b91c1c}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}
+    th,td{padding:12px 10px;border-bottom:1px solid #e5e7eb;font-size:14px}th{color:#475569;background:#f8fafc}
+    .empty{color:#64748b;font-size:14px}.foot{text-align:center;color:#94a3b8;font-size:12px;margin:18px}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="hero">
+      <h1>Student Registration</h1>
+      <p>Enter student details and save them in MongoDB Atlas.</p>
+      <div class="status"><span id="dot" class="dot"></span><span id="statusText">Checking database connection...</span></div>
+    </header>
+    <section class="card">
+      <h2>Register a Student</h2>
+      <form id="studentForm">
+        <label for="name">Student Name</label><input id="name" name="name" placeholder="Enter student name" required>
+        <label for="usn">USN</label><input id="usn" name="usn" placeholder="Enter USN" required>
+        <label for="email">Email</label><input id="email" name="email" type="email" placeholder="Enter email address" required>
+        <button id="submitBtn" type="submit">Submit Details</button>
+      </form>
+      <div id="message" class="message" role="status"></div>
+    </section>
+    <section class="card">
+      <h2>Registered Students</h2>
+      <div class="table-wrap"><table><thead><tr><th>Name</th><th>USN</th><th>Email</th></tr></thead><tbody id="studentRows"><tr><td colspan="3" class="empty">Loading records...</td></tr></tbody></table></div>
+    </section>
+    <p class="foot">Student Registration Demo · Node.js · Express · MongoDB Atlas</p>
+  </main>
+<script>
+const form = document.getElementById('studentForm');
+const message = document.getElementById('message');
+const rows = document.getElementById('studentRows');
+async function checkStatus(){
+  try { const r=await fetch('/api/status'); const d=await r.json();
+    document.getElementById('dot').classList.toggle('on',d.connected);
+    document.getElementById('statusText').textContent=d.connected?'MongoDB Atlas Connected':'MongoDB Not Connected';
+  } catch { document.getElementById('statusText').textContent='Server not reachable'; }
+}
+async function loadStudents(){
+  try { const r=await fetch('/api/students'); const data=await r.json();
+    rows.innerHTML='';
+    if(!data.length){rows.innerHTML='<tr><td colspan="3" class="empty">No students registered yet.</td></tr>';return;}
+    data.forEach(s=>{const tr=document.createElement('tr');[s.name,s.usn,s.email].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});rows.appendChild(tr)});
+  } catch { rows.innerHTML='<tr><td colspan="3" class="empty">Unable to load records. Check the server.</td></tr>'; }
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault(); const button=document.getElementById('submitBtn'); button.disabled=true; message.className='message'; message.textContent='Saving...';
+  const payload={name:form.name.value.trim(),usn:form.usn.value.trim(),email:form.email.value.trim()};
+  try { const r=await fetch('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const d=await r.json();
+    if(!r.ok) throw new Error(d.message||'Could not save details.');
+    message.className='message success';message.textContent=d.message;form.reset();await loadStudents();
+  } catch(err){message.className='message error';message.textContent=err.message;}
+  finally{button.disabled=false;}
+});
+checkStatus();loadStudents();
+</script>
+</body>
+</html>
